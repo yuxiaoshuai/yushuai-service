@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: yushuai-service
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://sh-cdb-9n6ho092.sql.tencentcdb.com:22773/yushuai_main?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:Yxs200201102713}
+
+jwt:
+  secret: ${JWT_SECRET:yushuai-local-dev-jwt-secret-20260520}
+  expire-seconds: ${JWT_EXPIRE_SECONDS:604800}

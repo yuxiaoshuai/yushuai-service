@@ -1,0 +1,17 @@
+spring:
+  profiles:
+    active: dev
+
+server:
+  port: 9090
+
+jwt:
+  secret: ${JWT_SECRET:}
+  expire-seconds: ${JWT_EXPIRE_SECONDS:604800}
+
+deepseek:
+  api-key: sk-822b5a7faed74646a7ffddeea52cf385
+  base-url: https://api.deepseek.com
+  model: deepseek-v4-flash
+  connect-timeout-ms: 10000
+  read-timeout-ms: 60000
