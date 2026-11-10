@@ -1,6 +1,18 @@
 spring:
   profiles:
-    active: dev
+    active: prod
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      connect-timeout: 2s
+      timeout: 2s
 
 server:
   port: 9090
@@ -15,3 +27,62 @@ deepseek:
   model: deepseek-v4-flash
   connect-timeout-ms: 10000
   read-timeout-ms: 60000
+
+yushuai:
+  email-code:
+    # 当前没有 Redis 时使用 memory；多实例部署设置 EMAIL_CODE_STORE=redis。
+    store: ${EMAIL_CODE_STORE:memory}
+    ttl: 5m
+    cooldown: 60s
+    daily-limit: 5
+    max-verify-attempts: 5
+    zone: Asia/Shanghai
+    from-address: verify@chat.yushuai.online
+  blog:
+    admin-password-hash: ${BLOG_ADMIN_PASSWORD_HASH:$2a$10$vHQP9n7JX1NXT0y0q2MJNuDc3Kk1YBpV1v5nSWk85g.5RjtBtcrdu}
+    schema-auto-init: ${BLOG_SCHEMA_AUTO_INIT:true}
+  model3d:
+    mock-worker: true
+    preview-image-placeholder-url: /model3d/mock-preview.svg
+    preview-model-placeholder-url: /model3d/mock-model.gltf
+    final-model-placeholder-url: /model3d/mock-model.gltf
+    job-thread-pool-size: 2
+
+---
+# dev 只装配 MockMailSender，不加载 SMTP 配置，也不需要 SMTP 密码。
+spring:
+  config:
+    activate:
+      on-profile: "!dev"
+  mail:
+    host: smtpdm.aliyun.com
+    port: 465
+    protocol: smtp
+    username: verify@chat.yushuai.online
+    password: ${DIRECTMAIL_SMTP_PASSWORD}
+    default-encoding: UTF-8
+    test-connection: false
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.ssl.enable]": true
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.smtp.starttls.enable]": false
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+      "[mail.debug]": false
+
+---
+# 本机真实 SMTP 联调：复用现有公网数据库配置，不激活 dev 的 MockMailSender。
+spring:
+  config:
+    activate:
+      on-profile: smtp-local
+    import: classpath:application-dev.yml
+server:
+  address: 127.0.0.1
+yushuai:
+  blog:
+    schema-auto-init: false
+  ai:
+    schema-auto-init: false

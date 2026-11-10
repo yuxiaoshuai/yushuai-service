@@ -2,7 +2,7 @@ package com.yushuai.yushuai_service.service.ai;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.yushuai.yushuai_service.entity.ai.AiChatMessageEntity;
 import com.yushuai.yushuai_service.entity.ai.AiChatSession;
 import com.yushuai.yushuai_service.mapper.ai.AiChatMessageMapper;

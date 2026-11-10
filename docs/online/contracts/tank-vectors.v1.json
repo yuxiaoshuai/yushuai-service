@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "tank-v1",
+  "movement": [
+    { "direction": "none", "ticks": 1, "expected": { "x": 0, "y": 0 } },
+    { "direction": "up", "ticks": 1, "expected": { "x": 0, "y": -3000 } },
+    { "direction": "right", "ticks": 2, "expected": { "x": 6000, "y": 0 } },
+    { "direction": "down", "ticks": 30, "expected": { "x": 0, "y": 90000 } },
+    { "direction": "left", "ticks": 1, "expected": { "x": -3000, "y": 0 } },
+    { "direction": "left", "ticks": 1.0, "expected": { "x": -3000, "y": 0 } },
+    { "direction": "up", "ticks": 0, "expected": { "x": 0, "y": 0 } }
+  ],
+  "cooldown": [
+    { "currentTick": 0, "lastFireTick": null, "expected": true },
+    { "currentTick": 11, "lastFireTick": 0, "expected": false },
+    { "currentTick": 12, "lastFireTick": 0, "expected": true },
+    { "currentTick": 100, "lastFireTick": 99, "expected": false },
+    { "currentTick": 112, "lastFireTick": 100, "expected": true }
+  ],
+  "wallHits": [
+    { "wall": "empty", "expected": { "blocked": false, "destroyed": false } },
+    { "wall": "brick", "expected": { "blocked": true, "destroyed": true } },
+    { "wall": "steel", "expected": { "blocked": true, "destroyed": false } }
+  ],
+  "damage": [
+    { "hp": 3, "damage": 1, "expected": 2 },
+    { "hp": 1, "damage": 1, "expected": 0 },
+    { "hp": 0, "damage": 1, "expected": 0 },
+    { "hp": 2, "damage": 3, "expected": 0 },
+    { "hp": 2, "damage": 0, "expected": 2 }
+  ],
+  "settlement": [
+    { "elapsedTicks": 0, "players": [{ "playerId": "p_one", "hp": 3 }, { "playerId": "p_two", "hp": 3 }], "expected": { "status": "running", "reason": null, "outcome": null, "winnerPlayerIds": [] } },
+    { "elapsedTicks": 5399, "players": [{ "playerId": "p_one", "hp": 2 }, { "playerId": "p_two", "hp": 1 }], "expected": { "status": "running", "reason": null, "outcome": null, "winnerPlayerIds": [] } },
+    { "elapsedTicks": 10, "players": [{ "playerId": "p_one", "hp": 0 }, { "playerId": "p_two", "hp": 1 }], "expected": { "status": "finished", "reason": "last_alive", "outcome": "winner", "winnerPlayerIds": ["p_two"] } },
+    { "elapsedTicks": 10, "players": [{ "playerId": "p_one", "hp": 0 }, { "playerId": "p_two", "hp": 0 }], "expected": { "status": "finished", "reason": "no_survivors", "outcome": "draw", "winnerPlayerIds": [] } },
+    { "elapsedTicks": 5400, "players": [{ "playerId": "p_one", "hp": 3 }, { "playerId": "p_two", "hp": 2 }, { "playerId": "p_three", "hp": 0 }], "expected": { "status": "finished", "reason": "timeout", "outcome": "winner", "winnerPlayerIds": ["p_one"] } },
+    { "elapsedTicks": 5401, "players": [{ "playerId": "p_one", "hp": 2 }, { "playerId": "p_two", "hp": 2 }, { "playerId": "p_three", "hp": 1 }], "expected": { "status": "finished", "reason": "timeout", "outcome": "draw", "winnerPlayerIds": [] } },
+    { "elapsedTicks": 5400, "players": [{ "playerId": "p_one", "hp": 0 }, { "playerId": "p_two", "hp": 1 }], "expected": { "status": "finished", "reason": "last_alive", "outcome": "winner", "winnerPlayerIds": ["p_two"] } }
+  ],
+  "invalid": [
+    { "operation": "movement", "direction": "diagonal", "ticks": 1 },
+    { "operation": "movement", "direction": "up", "ticks": -1 },
+    { "operation": "movement", "direction": "up", "ticks": 0.5 },
+    { "operation": "cooldown", "currentTick": 2, "lastFireTick": 3 },
+    { "operation": "wallHit", "wall": "water" },
+    { "operation": "damage", "hp": 4, "damage": 1 },
+    { "operation": "damage", "hp": 2, "damage": -1 },
+    { "operation": "settlement", "elapsedTicks": 1, "players": [{ "playerId": "p_one", "hp": 2 }, { "playerId": "p_one", "hp": 1 }] },
+    { "operation": "settlement", "elapsedTicks": 1, "players": [{ "playerId": "p_one", "hp": 3 }] },
+    { "operation": "settlement", "elapsedTicks": 1, "players": [{ "playerId": "p_1\n", "hp": 3 }, { "playerId": "p_two", "hp": 2 }] }
+  ]
+}

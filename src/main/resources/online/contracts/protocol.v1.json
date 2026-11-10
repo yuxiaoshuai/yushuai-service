@@ -1,0 +1,1680 @@
+{
+  "version": 1,
+  "maxMessageBytes": 32768,
+  "defs": {
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "Epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "Tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "InputSeq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "GameId": {
+      "type": "string",
+      "enum": [
+        "tank-battle"
+      ]
+    },
+    "RulesVersion": {
+      "type": "string",
+      "enum": [
+        "tank-v1"
+      ]
+    },
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "playerId": {
+          "$ref": "#/defs/Id"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "identityKind": {
+          "type": "string",
+          "enum": [
+            "guest",
+            "user"
+          ]
+        }
+      },
+      "required": [
+        "playerId",
+        "displayName",
+        "identityKind"
+      ],
+      "additionalProperties": false
+    },
+    "Presence": {
+      "type": "object",
+      "properties": {
+        "playerId": {
+          "$ref": "#/defs/Id"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "identityKind": {
+          "type": "string",
+          "enum": [
+            "guest",
+            "user"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "available",
+            "in_room",
+            "playing",
+            "away"
+          ]
+        }
+      },
+      "required": [
+        "playerId",
+        "displayName",
+        "identityKind",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "RoomMember": {
+      "type": "object",
+      "properties": {
+        "playerId": {
+          "$ref": "#/defs/Id"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "identityKind": {
+          "type": "string",
+          "enum": [
+            "guest",
+            "user"
+          ]
+        },
+        "seat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "connected": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "playerId",
+        "displayName",
+        "identityKind",
+        "seat",
+        "ready",
+        "connected"
+      ],
+      "additionalProperties": false
+    },
+    "SelfControl": {
+      "type": "object",
+      "properties": {
+        "connectionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "controlEpoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "canControl": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "connectionId",
+        "controlEpoch",
+        "canControl"
+      ],
+      "additionalProperties": false
+    },
+    "Invite": {
+      "type": "object",
+      "properties": {
+        "inviteId": {
+          "$ref": "#/defs/Id"
+        },
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "gameId": {
+          "$ref": "#/defs/GameId"
+        },
+        "sender": {
+          "$ref": "#/defs/Identity"
+        },
+        "targetPlayerId": {
+          "$ref": "#/defs/Id"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "accepted",
+            "declined",
+            "expired",
+            "cancelled"
+          ]
+        },
+        "createdAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "accepted",
+            "declined",
+            "expired",
+            "sender_cancelled",
+            "room_closed",
+            "room_started",
+            "room_full",
+            "player_busy",
+            null,
+            "owner_left"
+          ]
+        },
+        "gameTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "target": {
+          "$ref": "#/defs/Identity"
+        }
+      },
+      "required": [
+        "inviteId",
+        "roomId",
+        "gameId",
+        "sender",
+        "targetPlayerId",
+        "state",
+        "createdAt",
+        "expiresAt",
+        "reason",
+        "gameTitle",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "Tank": {
+      "type": "object",
+      "properties": {
+        "playerId": {
+          "$ref": "#/defs/Id"
+        },
+        "seat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 960000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 640000
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up",
+            "right",
+            "down",
+            "left"
+          ]
+        },
+        "hp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "alive": {
+          "type": "boolean"
+        },
+        "connected": {
+          "type": "boolean"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        },
+        "lastInputSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "playerId",
+        "seat",
+        "x",
+        "y",
+        "direction",
+        "hp",
+        "alive",
+        "connected",
+        "controlEpoch",
+        "lastInputSeq"
+      ],
+      "additionalProperties": false
+    },
+    "Bullet": {
+      "type": "object",
+      "properties": {
+        "bulletId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "ownerPlayerId": {
+          "$ref": "#/defs/Id"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 960000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 640000
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up",
+            "right",
+            "down",
+            "left"
+          ]
+        }
+      },
+      "required": [
+        "bulletId",
+        "ownerPlayerId",
+        "x",
+        "y",
+        "direction"
+      ],
+      "additionalProperties": false
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "rulesVersion": {
+          "$ref": "#/defs/RulesVersion"
+        },
+        "remainingTicks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5400
+        },
+        "tanks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/defs/Tank"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "bullets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/defs/Bullet"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "destroyedBricks": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "serverTime": {
+          "$ref": "#/defs/ServerTime"
+        },
+        "terrainRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        }
+      },
+      "required": [
+        "rulesVersion",
+        "remainingTicks",
+        "tanks",
+        "bullets",
+        "destroyedBricks",
+        "serverTime",
+        "terrainRevision"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "last_alive",
+            "timeout",
+            "no_survivors",
+            "aborted"
+          ]
+        },
+        "winnerPlayerId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "tiedPlayerIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/defs/Id"
+          },
+          "minItems": 0,
+          "maxItems": 4
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "playerId": {
+                "$ref": "#/defs/Id"
+              },
+              "hp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "playerId",
+              "hp"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "reason",
+        "winnerPlayerId",
+        "tiedPlayerIds",
+        "scores"
+      ],
+      "additionalProperties": false
+    },
+    "NullableResult": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "last_alive",
+            "timeout",
+            "no_survivors",
+            "aborted"
+          ]
+        },
+        "winnerPlayerId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "tiedPlayerIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/defs/Id"
+          },
+          "minItems": 0,
+          "maxItems": 4
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "playerId": {
+                "$ref": "#/defs/Id"
+              },
+              "hp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "playerId",
+              "hp"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "reason",
+        "winnerPlayerId",
+        "tiedPlayerIds",
+        "scores"
+      ],
+      "additionalProperties": false
+    },
+    "ServerTime": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "MapId": {
+      "type": "string",
+      "enum": [
+        "arena-v1"
+      ]
+    },
+    "StaticMap": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "mapId": {
+          "$ref": "#/defs/MapId"
+        },
+        "rulesVersion": {
+          "$ref": "#/defs/RulesVersion"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 30
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 20
+        },
+        "tileUnits": {
+          "type": "integer",
+          "minimum": 32000,
+          "maximum": 32000
+        },
+        "legend": {
+          "type": "object",
+          "properties": {
+            ".": {
+              "type": "string",
+              "enum": [
+                "empty"
+              ]
+            },
+            "S": {
+              "type": "string",
+              "enum": [
+                "steel"
+              ]
+            },
+            "B": {
+              "type": "string",
+              "enum": [
+                "brick"
+              ]
+            }
+          },
+          "required": [
+            ".",
+            "S",
+            "B"
+          ],
+          "additionalProperties": false
+        },
+        "grid": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 30,
+            "maxLength": 30,
+            "pattern": "^[.SB]{30}$"
+          },
+          "minItems": 20,
+          "maxItems": 20
+        },
+        "spawns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "seat": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 29
+              },
+              "row": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "right",
+                  "down",
+                  "left"
+                ]
+              }
+            },
+            "required": [
+              "seat",
+              "column",
+              "row",
+              "direction"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "mapId",
+        "rulesVersion",
+        "columns",
+        "rows",
+        "tileUnits",
+        "legend",
+        "grid",
+        "spawns"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "messages": {
+    "connection.hello": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "$ref": "#/defs/Id"
+          }
+        },
+        "required": [
+          "tabId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "connection.welcome": {
+      "direction": "s2c",
+      "request": "response",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/defs/Identity"
+          },
+          "connectionId": {
+            "$ref": "#/defs/Id"
+          },
+          "serverTime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "heartbeatIntervalMs": {
+            "type": "integer",
+            "minimum": 10000,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "player",
+          "connectionId",
+          "serverTime",
+          "heartbeatIntervalMs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "connection.ping": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "connection.pong": {
+      "direction": "s2c",
+      "request": "response",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "serverTime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "serverTime"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "online.subscribe": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "online.sync": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "online.snapshot": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/defs/Presence"
+            },
+            "minItems": 0,
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "revision",
+          "players"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "online.delta": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "baseRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "upserts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/defs/Presence"
+            },
+            "minItems": 0,
+            "maxItems": 64
+          },
+          "removedPlayerIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/defs/Id"
+            },
+            "minItems": 0,
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "baseRevision",
+          "revision",
+          "upserts",
+          "removedPlayerIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "invite.send": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "targetPlayerId": {
+            "$ref": "#/defs/Id"
+          },
+          "gameId": {
+            "$ref": "#/defs/GameId"
+          }
+        },
+        "required": [
+          "targetPlayerId",
+          "gameId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "invite.respond": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "inviteId": {
+            "$ref": "#/defs/Id"
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inviteId",
+          "accept"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "invite.cancel": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "inviteId": {
+            "$ref": "#/defs/Id"
+          }
+        },
+        "required": [
+          "inviteId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "invite.updated": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "invite": {
+            "$ref": "#/defs/Invite"
+          },
+          "notify": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "invite",
+          "notify"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "room.create": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "$ref": "#/defs/GameId"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "gameId",
+          "capacity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "room.ready": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "room.leave": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "room.start": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "room.sync": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "control.claim": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "room.snapshot": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "gameId": {
+            "$ref": "#/defs/GameId"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "loading",
+              "playing",
+              "finished",
+              "closed"
+            ]
+          },
+          "ownerPlayerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 4
+          },
+          "matchId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/defs/RoomMember"
+            },
+            "minItems": 0,
+            "maxItems": 4
+          },
+          "selfControl": {
+            "$ref": "#/defs/SelfControl"
+          },
+          "closeReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "owner_left",
+              "empty",
+              "load_timeout",
+              "member_left",
+              "finished",
+              "server_shutdown",
+              null,
+              "server_error"
+            ]
+          },
+          "gameTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "minPlayers": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "revision",
+          "gameId",
+          "state",
+          "ownerPlayerId",
+          "capacity",
+          "matchId",
+          "members",
+          "selfControl",
+          "closeReason",
+          "gameTitle",
+          "minPlayers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "room.left": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "left",
+              "owner_left",
+              "disconnect_timeout",
+              "room_closed"
+            ]
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "control.changed": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "selfControl": {
+            "$ref": "#/defs/SelfControl"
+          }
+        },
+        "required": [
+          "selfControl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "game.loading": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "rulesVersion": {
+            "$ref": "#/defs/RulesVersion"
+          },
+          "mapId": {
+            "type": "string",
+            "enum": [
+              "arena-v1"
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "loadDeadlineAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "$ref": "#/defs/Id"
+                },
+                "seat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                }
+              },
+              "required": [
+                "playerId",
+                "seat"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 4
+          },
+          "staticMap": {
+            "$ref": "#/defs/StaticMap"
+          },
+          "serverTime": {
+            "$ref": "#/defs/ServerTime"
+          }
+        },
+        "required": [
+          "rulesVersion",
+          "mapId",
+          "seed",
+          "loadDeadlineAt",
+          "players",
+          "staticMap",
+          "serverTime"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "game.loaded": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "rulesVersion": {
+            "$ref": "#/defs/RulesVersion"
+          },
+          "mapId": {
+            "$ref": "#/defs/MapId"
+          }
+        },
+        "required": [
+          "rulesVersion",
+          "mapId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "game.input": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        },
+        "controlEpoch": {
+          "$ref": "#/defs/Epoch"
+        },
+        "inputSeq": {
+          "$ref": "#/defs/InputSeq"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "none",
+              "up",
+              "right",
+              "down",
+              "left"
+            ]
+          },
+          "fire": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "direction",
+          "fire"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "game.snapshot": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        },
+        "serverTick": {
+          "$ref": "#/defs/Tick"
+        }
+      },
+      "payload": {
+        "$ref": "#/defs/Snapshot"
+      }
+    },
+    "game.finished": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        },
+        "serverTick": {
+          "$ref": "#/defs/Tick"
+        }
+      },
+      "payload": {
+        "$ref": "#/defs/Result"
+      }
+    },
+    "game.recover": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "lastServerTick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "lastServerTick"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "game.recovered": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {
+        "roomId": {
+          "$ref": "#/defs/Id"
+        },
+        "matchId": {
+          "$ref": "#/defs/Id"
+        },
+        "serverTick": {
+          "$ref": "#/defs/Tick"
+        }
+      },
+      "payload": {
+        "type": "object",
+        "properties": {
+          "controlEpoch": {
+            "$ref": "#/defs/Epoch"
+          },
+          "mapId": {
+            "type": "string",
+            "enum": [
+              "arena-v1"
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "snapshot": {
+            "$ref": "#/defs/Snapshot"
+          },
+          "result": {
+            "$ref": "#/defs/NullableResult"
+          },
+          "staticMap": {
+            "$ref": "#/defs/StaticMap"
+          },
+          "selfControl": {
+            "$ref": "#/defs/SelfControl"
+          }
+        },
+        "required": [
+          "controlEpoch",
+          "mapId",
+          "seed",
+          "snapshot",
+          "result",
+          "staticMap",
+          "selfControl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ack": {
+      "direction": "s2c",
+      "request": "response",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "acceptedType": {
+            "type": "string",
+            "enum": [
+              "online.subscribe",
+              "online.sync",
+              "invite.send",
+              "invite.respond",
+              "invite.cancel",
+              "room.create",
+              "room.ready",
+              "room.leave",
+              "room.start",
+              "room.sync",
+              "control.claim",
+              "game.loaded",
+              "game.recover",
+              "connection.activity",
+              "invite.sync",
+              "room.current"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "acceptedType",
+          "duplicate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "error": {
+      "direction": "s2c",
+      "request": "response",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_JSON",
+              "MESSAGE_TOO_LARGE",
+              "UNSUPPORTED_VERSION",
+              "UNKNOWN_TYPE",
+              "WRONG_DIRECTION",
+              "INVALID_MESSAGE",
+              "AUTH_REQUIRED",
+              "ORIGIN_DENIED",
+              "NOT_READY",
+              "RATE_LIMITED",
+              "CAPACITY_REACHED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "REQUEST_ID_REUSED",
+              "STALE_CONTROL",
+              "STALE_MATCH",
+              "ROOM_FULL",
+              "ROOM_NOT_WAITING",
+              "PLAYER_BUSY",
+              "INVITE_EXPIRED",
+              "INVITE_TERMINAL",
+              "NOT_ALL_READY",
+              "LOAD_TIMEOUT",
+              "RESUME_EXPIRED",
+              "SERVER_ERROR",
+              "STALE_INPUT",
+              "PLAYER_ELIMINATED"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "retryAfterMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60000
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "additionalProperties": false
+      },
+      "nullableRequestId": true
+    },
+    "connection.activity": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "invite.sync": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "invite.snapshot": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {
+          "invites": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/defs/Invite"
+            }
+          }
+        },
+        "required": [
+          "invites"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "room.current": {
+      "direction": "c2s",
+      "request": "command",
+      "ack": true,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "room.absent": {
+      "direction": "s2c",
+      "request": "event",
+      "ack": false,
+      "context": {},
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  }
+}

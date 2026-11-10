@@ -57,6 +57,44 @@ public class AiSchemaInitializer implements InitializingBean {
       + "KEY idx_owner_deleted (owner_key, is_deleted)"
       + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
+  private static final String CREATE_AI_MODEL3D_JOB = "CREATE TABLE IF NOT EXISTS ai_model3d_job ("
+      + "id BIGINT PRIMARY KEY AUTO_INCREMENT,"
+      + "job_id VARCHAR(64) NOT NULL,"
+      + "owner_key VARCHAR(128) NOT NULL,"
+      + "project_id BIGINT NOT NULL,"
+      + "session_id BIGINT NOT NULL,"
+      + "prompt MEDIUMTEXT NOT NULL,"
+      + "status VARCHAR(32) NOT NULL,"
+      + "percent INT NOT NULL DEFAULT 0,"
+      + "seq INT NOT NULL DEFAULT 0,"
+      + "plan_json MEDIUMTEXT NULL,"
+      + "preview_image_url VARCHAR(512) NULL,"
+      + "preview_model_url VARCHAR(512) NULL,"
+      + "final_model_url VARCHAR(512) NULL,"
+      + "error_message VARCHAR(500) NULL,"
+      + "is_deleted TINYINT NOT NULL DEFAULT 0,"
+      + "create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+      + "update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+      + "UNIQUE KEY uk_job_id (job_id),"
+      + "KEY idx_owner_deleted (owner_key, is_deleted),"
+      + "KEY idx_project_session (project_id, session_id)"
+      + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+  private static final String CREATE_AI_MODEL3D_JOB_EVENT = "CREATE TABLE IF NOT EXISTS ai_model3d_job_event ("
+      + "id BIGINT PRIMARY KEY AUTO_INCREMENT,"
+      + "job_id VARCHAR(64) NOT NULL,"
+      + "owner_key VARCHAR(128) NOT NULL,"
+      + "seq INT NOT NULL,"
+      + "type VARCHAR(64) NOT NULL,"
+      + "status VARCHAR(32) NOT NULL,"
+      + "percent INT NOT NULL DEFAULT 0,"
+      + "message VARCHAR(300) NULL,"
+      + "payload_json MEDIUMTEXT NULL,"
+      + "create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+      + "KEY idx_job_seq (job_id, seq),"
+      + "KEY idx_owner_job (owner_key, job_id)"
+      + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
   private final DataSource dataSource;
   private final boolean enabled;
 
@@ -75,9 +113,13 @@ public class AiSchemaInitializer implements InitializingBean {
       execute(connection, CREATE_AI_PROJECT);
       execute(connection, CREATE_AI_CHAT_SESSION);
       execute(connection, CREATE_AI_CHAT_MESSAGE);
+      execute(connection, CREATE_AI_MODEL3D_JOB);
+      execute(connection, CREATE_AI_MODEL3D_JOB_EVENT);
       ensureAiProjectColumns(connection);
       ensureAiChatSessionColumns(connection);
       ensureAiChatMessageColumns(connection);
+      ensureAiModel3dJobColumns(connection);
+      ensureAiModel3dJobEventColumns(connection);
       log.info("AI chat schema is ready");
     } catch (SQLException ex) {
       log.error("Failed to initialize AI chat schema", ex);
@@ -133,6 +175,62 @@ public class AiSchemaInitializer implements InitializingBean {
         "ALTER TABLE ai_chat_message ADD COLUMN is_deleted TINYINT NOT NULL DEFAULT 0 AFTER quoted_content");
     ensureColumn(connection, "ai_chat_message", "create_time",
         "ALTER TABLE ai_chat_message ADD COLUMN create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER is_deleted");
+  }
+
+  private void ensureAiModel3dJobColumns(Connection connection) throws SQLException {
+    ensureColumn(connection, "ai_model3d_job", "job_id",
+        "ALTER TABLE ai_model3d_job ADD COLUMN job_id VARCHAR(64) NOT NULL DEFAULT '' AFTER id");
+    ensureColumn(connection, "ai_model3d_job", "owner_key",
+        "ALTER TABLE ai_model3d_job ADD COLUMN owner_key VARCHAR(128) NOT NULL DEFAULT '' AFTER job_id");
+    ensureColumn(connection, "ai_model3d_job", "project_id",
+        "ALTER TABLE ai_model3d_job ADD COLUMN project_id BIGINT NOT NULL DEFAULT 0 AFTER owner_key");
+    ensureColumn(connection, "ai_model3d_job", "session_id",
+        "ALTER TABLE ai_model3d_job ADD COLUMN session_id BIGINT NOT NULL DEFAULT 0 AFTER project_id");
+    ensureColumn(connection, "ai_model3d_job", "prompt",
+        "ALTER TABLE ai_model3d_job ADD COLUMN prompt MEDIUMTEXT NOT NULL AFTER session_id");
+    ensureColumn(connection, "ai_model3d_job", "status",
+        "ALTER TABLE ai_model3d_job ADD COLUMN status VARCHAR(32) NOT NULL DEFAULT 'created' AFTER prompt");
+    ensureColumn(connection, "ai_model3d_job", "percent",
+        "ALTER TABLE ai_model3d_job ADD COLUMN percent INT NOT NULL DEFAULT 0 AFTER status");
+    ensureColumn(connection, "ai_model3d_job", "seq",
+        "ALTER TABLE ai_model3d_job ADD COLUMN seq INT NOT NULL DEFAULT 0 AFTER percent");
+    ensureColumn(connection, "ai_model3d_job", "plan_json",
+        "ALTER TABLE ai_model3d_job ADD COLUMN plan_json MEDIUMTEXT NULL AFTER seq");
+    ensureColumn(connection, "ai_model3d_job", "preview_image_url",
+        "ALTER TABLE ai_model3d_job ADD COLUMN preview_image_url VARCHAR(512) NULL AFTER plan_json");
+    ensureColumn(connection, "ai_model3d_job", "preview_model_url",
+        "ALTER TABLE ai_model3d_job ADD COLUMN preview_model_url VARCHAR(512) NULL AFTER preview_image_url");
+    ensureColumn(connection, "ai_model3d_job", "final_model_url",
+        "ALTER TABLE ai_model3d_job ADD COLUMN final_model_url VARCHAR(512) NULL AFTER preview_model_url");
+    ensureColumn(connection, "ai_model3d_job", "error_message",
+        "ALTER TABLE ai_model3d_job ADD COLUMN error_message VARCHAR(500) NULL AFTER final_model_url");
+    ensureColumn(connection, "ai_model3d_job", "is_deleted",
+        "ALTER TABLE ai_model3d_job ADD COLUMN is_deleted TINYINT NOT NULL DEFAULT 0 AFTER error_message");
+    ensureColumn(connection, "ai_model3d_job", "create_time",
+        "ALTER TABLE ai_model3d_job ADD COLUMN create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER is_deleted");
+    ensureColumn(connection, "ai_model3d_job", "update_time",
+        "ALTER TABLE ai_model3d_job ADD COLUMN update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER create_time");
+  }
+
+  private void ensureAiModel3dJobEventColumns(Connection connection) throws SQLException {
+    ensureColumn(connection, "ai_model3d_job_event", "job_id",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN job_id VARCHAR(64) NOT NULL DEFAULT '' AFTER id");
+    ensureColumn(connection, "ai_model3d_job_event", "owner_key",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN owner_key VARCHAR(128) NOT NULL DEFAULT '' AFTER job_id");
+    ensureColumn(connection, "ai_model3d_job_event", "seq",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN seq INT NOT NULL DEFAULT 0 AFTER owner_key");
+    ensureColumn(connection, "ai_model3d_job_event", "type",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN type VARCHAR(64) NOT NULL DEFAULT 'progress' AFTER seq");
+    ensureColumn(connection, "ai_model3d_job_event", "status",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN status VARCHAR(32) NOT NULL DEFAULT 'running' AFTER type");
+    ensureColumn(connection, "ai_model3d_job_event", "percent",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN percent INT NOT NULL DEFAULT 0 AFTER status");
+    ensureColumn(connection, "ai_model3d_job_event", "message",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN message VARCHAR(300) NULL AFTER percent");
+    ensureColumn(connection, "ai_model3d_job_event", "payload_json",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN payload_json MEDIUMTEXT NULL AFTER message");
+    ensureColumn(connection, "ai_model3d_job_event", "create_time",
+        "ALTER TABLE ai_model3d_job_event ADD COLUMN create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER payload_json");
   }
 
   private void ensureColumn(Connection connection, String tableName, String columnName, String alterSql)

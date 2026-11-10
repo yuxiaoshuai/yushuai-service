@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "tank-v1",
+  "mapId": "arena-v1",
+  "humanPlayerId": "player-human",
+  "botThinkIntervalTicks": 6,
+  "botDodgeHoldTicks": 10,
+  "botDangerLookaheadTicks": 12,
+  "projectileTtlTicks": 180,
+  "effectLifetimeTicks": 12,
+  "maxEffects": 64
+}

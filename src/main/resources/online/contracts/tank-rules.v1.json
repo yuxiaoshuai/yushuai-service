@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "tank-v1",
+  "mapId": "arena-v1",
+  "gameId": "tank-battle",
+  "simulationHz": 30,
+  "durationTicks": 5400,
+  "coordinates": { "unitsPerPixel": 1000 },
+  "world": { "widthUnits": 960000, "heightUnits": 640000, "tileUnits": 32000 },
+  "tank": { "widthUnits": 28000, "heightUnits": 28000, "maxHp": 3, "moveUnitsPerTick": 3000 },
+  "projectile": { "sizeUnits": 4000, "moveUnitsPerTick": 6000, "damage": 1, "fireCooldownTicks": 12 },
+  "walls": { "brickHitPoints": 1, "steelDestructible": false },
+  "limits": { "maxProjectiles": 64, "maxDestructibleBricks": 256 },
+  "players": { "localHumans": 1, "localMinBots": 1, "localMaxBots": 3, "networkMinHumans": 2, "networkMaxHumans": 4, "networkBots": 0 }
+}

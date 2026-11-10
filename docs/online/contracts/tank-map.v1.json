@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "mapId": "arena-v1",
+  "rulesVersion": "tank-v1",
+  "columns": 30,
+  "rows": 20,
+  "tileUnits": 32000,
+  "legend": {
+    ".": "empty",
+    "S": "steel",
+    "B": "brick"
+  },
+  "grid": [
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "S............................S",
+    "S.............SS.............S",
+    "S..........S......S..........S",
+    "S....BBB...S......S...BBB....S",
+    "S....SSS...S......S...SSS....S",
+    "S..........S..BB..S..........S",
+    "S............................S",
+    "S......BBB..........BBB......S",
+    "S.S.B........S..S........B.S.S",
+    "S.S.B........S..S........B.S.S",
+    "S......BBB..........BBB......S",
+    "S............................S",
+    "S..........S..BB..S..........S",
+    "S....SSS...S......S...SSS....S",
+    "S....BBB...S......S...BBB....S",
+    "S..........S......S..........S",
+    "S.............SS.............S",
+    "S............................S",
+    "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+  ],
+  "spawns": [
+    {
+      "seat": 0,
+      "column": 2,
+      "row": 2,
+      "direction": "right"
+    },
+    {
+      "seat": 1,
+      "column": 27,
+      "row": 17,
+      "direction": "left"
+    },
+    {
+      "seat": 2,
+      "column": 27,
+      "row": 2,
+      "direction": "down"
+    },
+    {
+      "seat": 3,
+      "column": 2,
+      "row": 17,
+      "direction": "up"
+    }
+  ]
+}

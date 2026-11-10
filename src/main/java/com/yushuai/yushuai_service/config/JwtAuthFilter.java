@@ -7,10 +7,10 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
@@ -60,6 +60,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
       return true;
     }
     String path = request.getRequestURI();
+    // Only this exact bootstrap POST accepts guests; its controller verifies Origin and optional JWT.
+    if ("POST".equalsIgnoreCase(request.getMethod()) && "/api/online/session".equals(path)) {
+      return true;
+    }
+    // Blog controllers independently require the HttpOnly management session for private reads and writes.
+    // Exact namespace matching leaves all other API namespaces under account JWT authorization.
+    if ("/api/blog".equals(path) || path.startsWith("/api/blog/")) {
+      return true;
+    }
     if (!path.startsWith("/api/")) {
       return true;
     }
@@ -70,6 +79,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
       return true;
     }
     if ("POST".equalsIgnoreCase(request.getMethod()) && "/api/auth/register".equals(path)) {
+      return true;
+    }
+    // 验证码接口允许未登录用户调用，发送频率由验证码服务统一控制。
+    if ("POST".equalsIgnoreCase(request.getMethod())
+        && ("/api/auth/email-code".equals(path) || "/api/auth/email-code/verify".equals(path)
+            || "/api/auth/email-login".equals(path))) {
       return true;
     }
     return path.startsWith("/api/auth/wechat/");

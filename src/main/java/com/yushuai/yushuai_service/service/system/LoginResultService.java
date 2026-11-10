@@ -35,6 +35,7 @@ public class LoginResultService {
     me.put("id", user.getId());
     me.put("userName", user.getUserName());
     me.put("phone", user.getPhone());
+    me.put("email", user.getEmail());
     me.put("nickName", user.getNickName());
     me.put("avatarUrl", user.getAvatarUrl());
     me.put("registerSource", user.getRegisterSource());

@@ -1,5 +1,6 @@
 package com.yushuai.yushuai_service.config;
 
+import com.yushuai.yushuai_service.online.config.OnlineProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,8 +16,21 @@ import java.util.Arrays;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
+  private final OnlineProperties onlineProperties;
+
+  public CorsConfig(OnlineProperties onlineProperties) {
+    this.onlineProperties = onlineProperties;
+  }
+
   @Override
   public void addCorsMappings(CorsRegistry registry) {
+    // Put the exact online mapping before the legacy catch-all; do not broaden other API origins.
+    registry.addMapping("/api/online/session")
+        .allowedOrigins(onlineProperties.getAllowedOrigins().toArray(new String[0]))
+        .allowCredentials(true)
+        .allowedMethods("POST", "OPTIONS")
+        .allowedHeaders("Authorization", "Content-Type")
+        .maxAge(600);
     registry.addMapping("/**")
         .allowedOrigins("https://yushuai.online", "https://chat.yushuai.online",
             "http://localhost:5174", "http://localhost:5173", "http://localhost:3000")

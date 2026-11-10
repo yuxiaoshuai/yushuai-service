@@ -19,6 +19,10 @@ public class User {
 
   private String phone;
 
+  // Bind through trusted administration; generic User APIs cannot read or write email.
+  @JsonIgnore
+  private String email;
+
   @JsonIgnore
   private String passwordHash;
 
