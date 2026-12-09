@@ -7,11 +7,15 @@ import com.yushuai.yushuai_service.entity.ai.AiChatMessageEntity;
 import com.yushuai.yushuai_service.entity.ai.AiChatSession;
 import com.yushuai.yushuai_service.mapper.ai.AiChatMessageMapper;
 import com.yushuai.yushuai_service.mapper.ai.AiChatSessionMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSession> {
@@ -22,10 +26,34 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
   private final AiProjectService aiProjectService;
   private final AiChatMessageMapper aiChatMessageMapper;
 
+  private final JdbcTemplate jdbc;
+  private volatile Boolean reasoningColumnAvailable;
+
   public AiSessionService(AiProjectService aiProjectService,
-                          AiChatMessageMapper aiChatMessageMapper) {
+                          AiChatMessageMapper aiChatMessageMapper, JdbcTemplate jdbc) {
     this.aiProjectService = aiProjectService;
     this.aiChatMessageMapper = aiChatMessageMapper;
+    this.jdbc = jdbc;
+  }
+
+  private boolean hasReasoningColumn() {
+    Boolean available = reasoningColumnAvailable;
+    if (available == null) {
+      // Some profiles use a pre-existing schema with automatic migrations disabled.
+      String[] columns = jdbc.queryForRowSet("SELECT * FROM ai_chat_message WHERE 1 = 0")
+          .getMetaData().getColumnNames();
+      available = Arrays.stream(columns).anyMatch("reasoning"::equalsIgnoreCase);
+      reasoningColumnAvailable = available;
+    }
+    return available;
+  }
+
+  private LambdaQueryWrapper<AiChatMessageEntity> messageWithOptionalReasoning() {
+    LambdaQueryWrapper<AiChatMessageEntity> query = new LambdaQueryWrapper<>();
+    if (hasReasoningColumn()) {
+      query.select(AiChatMessageEntity.class, field -> field.isSelect() || "reasoning".equals(field.getProperty()));
+    }
+    return query;
   }
 
   public List<AiChatSession> listSessions(String ownerKey, Long projectId) {
@@ -67,8 +95,9 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
     return requireActiveSession(ownerKey, sessionId);
   }
 
+  @Transactional
   public void deleteSession(String ownerKey, Long sessionId) {
-    AiChatSession session = requireActiveSession(ownerKey, sessionId);
+    lockActiveSession(ownerKey, sessionId);
     LocalDateTime now = LocalDateTime.now();
 
     lambdaUpdate()
@@ -79,8 +108,19 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
         .set(AiChatSession::getUpdateTime, now)
         .update();
 
+    hideMessages(ownerKey, sessionId);
+  }
+
+  @Transactional
+  public void clearMessages(String ownerKey, Long sessionId) {
+    lockActiveSession(ownerKey, sessionId);
+    hideMessages(ownerKey, sessionId);
+    touchSession(ownerKey, sessionId);
+  }
+
+  private void hideMessages(String ownerKey, Long sessionId) {
     aiChatMessageMapper.update(null, new LambdaUpdateWrapper<AiChatMessageEntity>()
-        .eq(AiChatMessageEntity::getSessionId, session.getId())
+        .eq(AiChatMessageEntity::getSessionId, sessionId)
         .eq(AiChatMessageEntity::getOwnerKey, ownerKey)
         .eq(AiChatMessageEntity::getIsDeleted, 0)
         .set(AiChatMessageEntity::getIsDeleted, 1));
@@ -88,7 +128,7 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
 
   public List<AiChatMessageEntity> listMessages(String ownerKey, Long sessionId) {
     requireActiveSession(ownerKey, sessionId);
-    return aiChatMessageMapper.selectList(new LambdaQueryWrapper<AiChatMessageEntity>()
+    return aiChatMessageMapper.selectList(messageWithOptionalReasoning()
         .eq(AiChatMessageEntity::getSessionId, sessionId)
         .eq(AiChatMessageEntity::getOwnerKey, ownerKey)
         .eq(AiChatMessageEntity::getIsDeleted, 0)
@@ -110,17 +150,74 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
     return messages;
   }
 
-  public AiChatMessageEntity saveUserMessage(String ownerKey,
-                                             Long projectId,
-                                             Long sessionId,
-                                             String content,
-                                             Long quotedMessageId,
-                                             String quotedContent) {
-    return saveMessage(ownerKey, projectId, sessionId, "user", content, quotedMessageId, quotedContent);
+  @Transactional
+  public AiChatMessageEntity saveUserMessage(String ownerKey, Long projectId, Long sessionId,
+                                             String content, Long quotedMessageId, String quotedContent) {
+    lockActiveSession(ownerKey, sessionId);
+    return saveMessage(ownerKey, projectId, sessionId, "user", content, null, quotedMessageId, quotedContent);
   }
 
-  public AiChatMessageEntity saveAssistantMessage(String ownerKey, Long projectId, Long sessionId, String content) {
-    return saveMessage(ownerKey, projectId, sessionId, "assistant", content, null, null);
+  @Transactional
+  public void saveAssistantReply(String ownerKey, AiChatMessageEntity userMessage, String content, String reasoning) {
+    Long sessionId = userMessage.getSessionId();
+    lockActiveSession(ownerKey, sessionId);
+    List<AiChatMessageEntity> latest = latestMessages(ownerKey, sessionId);
+    if (latest.isEmpty() || !userMessage.getId().equals(latest.get(0).getId())) {
+      throw new IllegalArgumentException("会话已更新，请刷新后重试");
+    }
+    saveMessage(ownerKey, userMessage.getProjectId(), sessionId, "assistant", content, reasoning, null, null);
+  }
+
+  public record LastTurn(AiChatMessageEntity user, AiChatMessageEntity assistant) {}
+
+  public LastTurn requireLastTurn(String ownerKey, Long sessionId, Long assistantId, Long userId) {
+    List<AiChatMessageEntity> latest = latestMessages(ownerKey, sessionId);
+    if (userId != null && assistantId == null && !latest.isEmpty()
+        && userId.equals(latest.get(0).getId()) && "user".equals(latest.get(0).getRole())) {
+      return new LastTurn(latest.get(0), null);
+    }
+    if (userId != null || latest.size() != 2 || !latest.get(0).getId().equals(assistantId)
+        || !"assistant".equals(latest.get(0).getRole()) || !"user".equals(latest.get(1).getRole())) {
+      throw new IllegalArgumentException("只能重试当前会话最后一轮对话");
+    }
+    return new LastTurn(latest.get(1), latest.get(0));
+  }
+
+  private List<AiChatMessageEntity> latestMessages(String ownerKey, Long sessionId) {
+    return aiChatMessageMapper.selectList(messageWithOptionalReasoning()
+        .eq(AiChatMessageEntity::getSessionId, sessionId)
+        .eq(AiChatMessageEntity::getOwnerKey, ownerKey)
+        .eq(AiChatMessageEntity::getIsDeleted, 0)
+        .orderByDesc(AiChatMessageEntity::getId)
+        .last("limit 2"));
+  }
+
+  @Transactional
+  public void replaceLastReply(String ownerKey, LastTurn original, String content, String reasoning) {
+    AiChatMessageEntity expected = original.assistant();
+    lockActiveSession(ownerKey, expected.getSessionId());
+    AiChatMessageEntity current = requireLastTurn(ownerKey, expected.getSessionId(), expected.getId(), null).assistant();
+    if (!Objects.equals(current.getContent(), expected.getContent())
+        || !Objects.equals(current.getReasoning(), expected.getReasoning())) {
+      throw new IllegalArgumentException("该回复已更新，请刷新后重试");
+    }
+    aiChatMessageMapper.update(null, new LambdaUpdateWrapper<AiChatMessageEntity>()
+        .eq(AiChatMessageEntity::getId, current.getId())
+        .eq(AiChatMessageEntity::getOwnerKey, ownerKey)
+        .eq(AiChatMessageEntity::getIsDeleted, 0)
+        .set(AiChatMessageEntity::getContent, content)
+        .set(hasReasoningColumn(), AiChatMessageEntity::getReasoning, reasoning));
+    touchSession(ownerKey, current.getSessionId());
+  }
+
+  private void lockActiveSession(String ownerKey, Long sessionId) {
+    AiChatSession session = lambdaQuery()
+        .eq(AiChatSession::getId, sessionId)
+        .eq(AiChatSession::getOwnerKey, ownerKey)
+        .eq(AiChatSession::getIsDeleted, 0)
+        .last("FOR UPDATE")
+        .one();
+    if (session == null) throw new IllegalArgumentException("会话不存在");
   }
 
   public AiChatSession requireActiveSession(String ownerKey, Long sessionId) {
@@ -187,6 +284,7 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
                                           Long sessionId,
                                           String role,
                                           String content,
+                                          String reasoning,
                                           Long quotedMessageId,
                                           String quotedContent) {
     LocalDateTime now = LocalDateTime.now();
@@ -196,19 +294,23 @@ public class AiSessionService extends ServiceImpl<AiChatSessionMapper, AiChatSes
     message.setOwnerKey(ownerKey);
     message.setRole(role);
     message.setContent(content);
+    if (reasoning != null && hasReasoningColumn()) message.setReasoning(reasoning);
     message.setQuotedMessageId(quotedMessageId);
     message.setQuotedContent(quotedContent);
     message.setIsDeleted(0);
     message.setCreateTime(now);
     aiChatMessageMapper.insert(message);
+    touchSession(ownerKey, sessionId);
+    return message;
+  }
 
+  private void touchSession(String ownerKey, Long sessionId) {
     lambdaUpdate()
         .eq(AiChatSession::getId, sessionId)
         .eq(AiChatSession::getOwnerKey, ownerKey)
         .eq(AiChatSession::getIsDeleted, 0)
-        .set(AiChatSession::getUpdateTime, now)
+        .set(AiChatSession::getUpdateTime, LocalDateTime.now())
         .update();
-    return message;
   }
 
   private String validateTitle(String title) {

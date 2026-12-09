@@ -48,7 +48,16 @@ public class AiChatController {
   @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   public ResponseEntity<SseEmitter> streamChat(@RequestBody AiChatRequest request,
                                                @RequestHeader(value = "X-YuShuai-Client-Id", required = false) String clientId) {
-    SseEmitter emitter = aiChatService.streamChat(request, clientId);
+    return streamResponse(aiChatService.streamChat(request, clientId));
+  }
+
+  @PostMapping(value = "/chat/regenerate", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  public ResponseEntity<SseEmitter> regenerate(@RequestBody AiChatRequest request,
+                                              @RequestHeader("X-YuShuai-Client-Id") String clientId) {
+    return streamResponse(aiChatService.regenerate(request, requireClientId(clientId)));
+  }
+
+  private ResponseEntity<SseEmitter> streamResponse(SseEmitter emitter) {
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(MediaType.TEXT_EVENT_STREAM_VALUE + ";charset=UTF-8"))
         .header("Cache-Control", "no-cache, no-transform")
@@ -121,6 +130,13 @@ public class AiChatController {
                                         @RequestHeader(value = "X-YuShuai-Client-Id", required = false) String clientId) {
     String ownerKey = requireClientId(clientId);
     return ResponseEntity.ok(aiSessionService.listMessages(ownerKey, sessionId));
+  }
+
+  @DeleteMapping("/sessions/{sessionId}/messages")
+  public ResponseEntity<Map<String, String>> clearMessages(@PathVariable Long sessionId,
+                                                          @RequestHeader("X-YuShuai-Client-Id") String clientId) {
+    aiSessionService.clearMessages(requireClientId(clientId), sessionId);
+    return ResponseEntity.ok(message("清空成功"));
   }
 
   @GetMapping("/health")

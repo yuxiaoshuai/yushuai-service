@@ -60,21 +60,46 @@ public class AiChatService {
   }
 
   public SseEmitter streamChat(AiChatRequest request, String ownerKey) {
-    boolean projectSessionChat = isProjectSessionChat(request);
-    if (projectSessionChat) {
+    validateSystemPrompt(request);
+    if (isProjectSessionChat(request)) {
       validateProjectSessionChat(request, ownerKey);
+      return startStream(emitter -> streamProjectSessionChat(request, ownerKey.trim(), null, emitter));
     }
+    if (request != null && !isBlank(request.getSystemPrompt())) {
+      List<AiChatMessage> messages = new ArrayList<>();
+      messages.add(message("system", request.getSystemPrompt().trim()));
+      if (request.getMessages() != null) messages.addAll(request.getMessages());
+      request.setMessages(messages);
+    }
+    return startStream(emitter -> deepSeekStreamClient.streamChat(request,
+        (event, text) -> sendDelta(emitter, event, text)));
+  }
 
+  public SseEmitter regenerate(AiChatRequest request, String ownerKey) {
+    validateSystemPrompt(request);
+    if (request == null || request.getProjectId() == null || request.getSessionId() == null) {
+      throw new IllegalArgumentException("缺少项目或会话");
+    }
+    aiSessionService.requireActiveSessionInProject(ownerKey, request.getProjectId(), request.getSessionId());
+    AiSessionService.LastTurn turn = aiSessionService.requireLastTurn(ownerKey, request.getSessionId(),
+        request.getAssistantMessageId(), request.getUserMessageId());
+    return startStream(emitter -> streamProjectSessionChat(request, ownerKey, turn, emitter));
+  }
+
+  private void validateSystemPrompt(AiChatRequest request) {
+    if (request != null && request.getSystemPrompt() != null
+        && request.getSystemPrompt().length() > DeepSeekChatService.MAX_CONTENT_LENGTH) {
+      throw new IllegalArgumentException("自定义系统提示词最长 8000 字");
+    }
+  }
+
+  private SseEmitter startStream(java.util.function.Consumer<SseEmitter> generate) {
     SseEmitter emitter = new SseEmitter(0L);
     streamExecutor.execute(() -> {
       try {
         log.info("AI stream chat request started");
-        if (projectSessionChat) {
-          streamProjectSessionChat(request, ownerKey.trim(), emitter);
-        } else {
-          deepSeekStreamClient.streamChat(request, deltaText -> sendDelta(emitter, deltaText));
-          sendDoneAndComplete(emitter);
-        }
+        generate.accept(emitter);
+        sendDoneAndComplete(emitter);
         log.info("AI stream chat request finished");
       } catch (SseSendException ex) {
         log.debug("AI stream client disconnected: {}", ex.getMessage());
@@ -92,45 +117,48 @@ public class AiChatService {
     return emitter;
   }
 
-  private void streamProjectSessionChat(AiChatRequest request, String ownerKey, SseEmitter emitter) {
+  private void streamProjectSessionChat(AiChatRequest request, String ownerKey,
+                                        AiSessionService.LastTurn previous, SseEmitter emitter) {
     Long projectId = request.getProjectId();
     Long sessionId = request.getSessionId();
-    String userContent = request.getContent();
-    String quotedContent = request.getQuotedContent();
-
-    AiChatMessageEntity userMessage = aiSessionService.saveUserMessage(
-        ownerKey,
-        projectId,
-        sessionId,
-        userContent,
-        request.getQuotedMessageId(),
-        quotedContent
-    );
-
+    AiChatMessageEntity userMessage = previous == null
+        ? aiSessionService.saveUserMessage(ownerKey, projectId, sessionId, request.getContent(),
+            request.getQuotedMessageId(), request.getQuotedContent())
+        : previous.user();
+    String userContent = userMessage.getContent();
+    String quotedContent = userMessage.getQuotedContent();
     AiProject project = aiProjectService.requireActiveProject(ownerKey, projectId);
     List<AiChatMessageEntity> histories = aiSessionService.listRecentMessagesBefore(ownerKey, sessionId, userMessage.getId(), 30);
-    AiChatRequest deepSeekRequest = buildProjectDeepSeekRequest(request, project.getMemorySummary(), quotedContent, histories);
+    AiChatRequest deepSeekRequest = buildProjectDeepSeekRequest(request, userContent, project.getMemorySummary(), quotedContent, histories);
     StringBuilder assistantReply = new StringBuilder();
-
-    deepSeekStreamClient.streamChat(deepSeekRequest, deltaText -> {
-      assistantReply.append(deltaText);
-      sendDelta(emitter, deltaText);
+    StringBuilder reasoning = new StringBuilder();
+    deepSeekStreamClient.streamChat(deepSeekRequest, (event, text) -> {
+      if ("reasoning".equals(event)) {
+        reasoning.append(text);
+      } else {
+        assistantReply.append(text);
+      }
+      sendDelta(emitter, event, text);
     });
 
     String assistantContent = assistantReply.toString();
-    if (!isBlank(assistantContent)) {
-      aiSessionService.saveAssistantMessage(ownerKey, projectId, sessionId, assistantContent);
+    if (isBlank(assistantContent)) throw new IllegalArgumentException("模型未返回回复内容，请重试");
+    String reasoningContent = reasoning.length() > 0 ? reasoning.toString() : null;
+    if (previous != null && previous.assistant() != null) {
+      aiSessionService.replaceLastReply(ownerKey, previous, assistantContent, reasoningContent);
+    } else {
+      aiSessionService.saveAssistantReply(ownerKey, userMessage, assistantContent, reasoningContent);
       aiMemoryService.updateProjectMemory(ownerKey, projectId, userContent, assistantContent, quotedContent);
     }
-    sendDoneAndComplete(emitter);
   }
 
   private AiChatRequest buildProjectDeepSeekRequest(AiChatRequest request,
+                                                    String userContent,
                                                     String memorySummary,
                                                     String quotedContent,
                                                     List<AiChatMessageEntity> histories) {
     List<AiChatMessage> messages = new ArrayList<AiChatMessage>();
-    messages.add(message("system", BASE_SYSTEM_PROMPT));
+    messages.add(message("system", isBlank(request.getSystemPrompt()) ? BASE_SYSTEM_PROMPT : request.getSystemPrompt().trim()));
     if (!isBlank(memorySummary)) {
       messages.add(message("system", "项目共享记忆：\n" + truncateForModel(memorySummary, 7600)));
     }
@@ -144,7 +172,7 @@ public class AiChatService {
         messages.add(message(history.getRole(), truncateForModel(history.getContent(), DeepSeekChatService.MAX_CONTENT_LENGTH)));
       }
     }
-    messages.add(message("user", request.getContent()));
+    messages.add(message("user", userContent));
 
     AiChatRequest deepSeekRequest = new AiChatRequest();
     deepSeekRequest.setMessages(messages);
@@ -190,14 +218,14 @@ public class AiChatService {
     streamExecutor.shutdown();
   }
 
-  private void sendDelta(SseEmitter emitter, String deltaText) {
+  private void sendDelta(SseEmitter emitter, String event, String deltaText) {
     if (deltaText == null || deltaText.length() == 0) {
       return;
     }
     try {
-      emitter.send(SseEmitter.event().name("delta").data(deltaText));
+      emitter.send(SseEmitter.event().name(event).data(deltaText));
     } catch (IOException ex) {
-      throw new SseSendException("delta event could not be sent", ex);
+      throw new SseSendException(event + " event could not be sent", ex);
     }
   }
 

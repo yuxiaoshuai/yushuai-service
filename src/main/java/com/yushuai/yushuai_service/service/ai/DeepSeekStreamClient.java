@@ -89,7 +89,9 @@ public class DeepSeekStreamClient {
         dataBuffer.append(fieldValue).append('\n');
       }
     }
-    dispatchSseEvent(dataBuffer, handler);
+    if (!dispatchSseEvent(dataBuffer, handler)) {
+      throw new DeepSeekChatException("上游连接提前结束，请重试", false);
+    }
   }
 
   private boolean dispatchSseEvent(StringBuilder dataBuffer, DeltaHandler handler) throws IOException {
@@ -106,27 +108,22 @@ public class DeepSeekStreamClient {
       return true;
     }
 
-    String deltaText;
+    JsonNode chunk;
     try {
-      deltaText = extractDeltaContent(payload);
+      chunk = objectMapper.readTree(payload);
     } catch (IOException ex) {
-      log.warn("DeepSeek stream event JSON parse failed: {}", ex.getMessage());
+      log.warn("DeepSeek stream event JSON parse failed");
       return false;
     }
-
-    if (deltaText != null && deltaText.length() > 0) {
-      handler.onDelta(deltaText);
+    if (chunk.hasNonNull("error")) {
+      throw new DeepSeekChatException("DeepSeek 流式请求失败", false);
     }
-    return false;
-  }
-
-  private String extractDeltaContent(String payload) throws IOException {
-    JsonNode root = objectMapper.readTree(payload);
-    JsonNode content = root.path("choices").path(0).path("delta").path("content");
-    if (content == null || content.isMissingNode() || content.isNull()) {
-      return null;
-    }
-    return content.asText();
+    JsonNode delta = chunk.path("choices").path(0).path("delta");
+    String reasoning = delta.path("reasoning_content").asText("");
+    String content = delta.path("content").asText("");
+    if (!reasoning.isEmpty()) handler.onDelta("reasoning", reasoning);
+    if (!content.isEmpty()) handler.onDelta("delta", content);
+    return chunk.path("choices").path(0).hasNonNull("finish_reason");
   }
 
   private Map<String, Object> buildRequestBody(AiChatRequest request) {
@@ -216,6 +213,6 @@ public class DeepSeekStreamClient {
   }
 
   public interface DeltaHandler {
-    void onDelta(String deltaText) throws IOException;
+    void onDelta(String event, String text) throws IOException;
   }
 }

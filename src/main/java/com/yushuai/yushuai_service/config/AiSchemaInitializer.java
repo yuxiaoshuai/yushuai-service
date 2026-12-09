@@ -48,6 +48,7 @@ public class AiSchemaInitializer implements InitializingBean {
       + "owner_key VARCHAR(128) NOT NULL,"
       + "role VARCHAR(20) NOT NULL,"
       + "content MEDIUMTEXT NOT NULL,"
+      + "reasoning MEDIUMTEXT NULL,"
       + "quoted_message_id BIGINT NULL,"
       + "quoted_content MEDIUMTEXT NULL,"
       + "is_deleted TINYINT NOT NULL DEFAULT 0,"
@@ -167,6 +168,8 @@ public class AiSchemaInitializer implements InitializingBean {
         "ALTER TABLE ai_chat_message ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT '' AFTER owner_key");
     ensureColumn(connection, "ai_chat_message", "content",
         "ALTER TABLE ai_chat_message ADD COLUMN content MEDIUMTEXT NOT NULL AFTER role");
+    ensureColumn(connection, "ai_chat_message", "reasoning",
+        "ALTER TABLE ai_chat_message ADD COLUMN reasoning MEDIUMTEXT NULL AFTER content");
     ensureColumn(connection, "ai_chat_message", "quoted_message_id",
         "ALTER TABLE ai_chat_message ADD COLUMN quoted_message_id BIGINT NULL AFTER content");
     ensureColumn(connection, "ai_chat_message", "quoted_content",

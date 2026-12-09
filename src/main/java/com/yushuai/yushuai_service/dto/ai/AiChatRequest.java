@@ -10,6 +10,9 @@ public class AiChatRequest {
   private String content;
   private Long quotedMessageId;
   private String quotedContent;
+  private Long userMessageId;
+  private Long assistantMessageId;
+  private String systemPrompt;
   private String model;
   private Double temperature;
 
@@ -59,6 +62,30 @@ public class AiChatRequest {
 
   public void setQuotedContent(String quotedContent) {
     this.quotedContent = quotedContent;
+  }
+
+  public Long getUserMessageId() {
+    return userMessageId;
+  }
+
+  public void setUserMessageId(Long userMessageId) {
+    this.userMessageId = userMessageId;
+  }
+
+  public Long getAssistantMessageId() {
+    return assistantMessageId;
+  }
+
+  public void setAssistantMessageId(Long assistantMessageId) {
+    this.assistantMessageId = assistantMessageId;
+  }
+
+  public String getSystemPrompt() {
+    return systemPrompt;
+  }
+
+  public void setSystemPrompt(String systemPrompt) {
+    this.systemPrompt = systemPrompt;
   }
 
   public String getModel() {
